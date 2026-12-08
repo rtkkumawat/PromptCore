@@ -31,7 +31,6 @@ const apolloServer = new ApolloServer({ typeDefs, resolvers, introspection: true
 export async function startApolloServer(): Promise<void> {
   await apolloServer.start();
   app.use('/graphql', cors(), express.json(), expressMiddleware(apolloServer));
+  app.use(notFoundHandler);
+  app.use(errorHandler);
 }
-
-app.use(notFoundHandler);
-app.use(errorHandler);

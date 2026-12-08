@@ -1,0 +1,10 @@
+import 'dotenv/config';
+
+export const config = {
+  port: Number(process.env.PORT ?? 3000),
+  databaseUrl: process.env.DATABASE_URL ?? 'postgresql://postgres:postgres@localhost:5432/chat_application',
+  ollamaBaseUrl: process.env.OLLAMA_BASE_URL ?? 'http://localhost:11434',
+  ollamaModel: process.env.OLLAMA_MODEL ?? 'llama3.2',
+  maxHistory: Number(process.env.OLLAMA_MAX_HISTORY ?? 20),
+  defaultSystemPrompt: process.env.DEFAULT_SYSTEM_PROMPT ?? 'You are a helpful and accurate assistant.',
+};

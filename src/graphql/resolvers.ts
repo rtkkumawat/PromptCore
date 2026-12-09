@@ -5,6 +5,7 @@ import * as repo from '../repository.js';
 import { DEFAULT_SYSTEM_PROMPT, promptInjectionGuard, protectedUserMessage } from '../prompts.js';
 import { SummarySchema, SummaryJsonSchema, ExtractionSchema, ExtractionJsonSchema } from '../structured.js';
 import { generateValidatedJson } from '../services/structured-json.service.js';
+import { cosineSearch, storeChunks } from '../services/rag.service.js';
 
 function conversationView(row: Awaited<ReturnType<typeof repo.getConversation>>) {
   if (!row) return null;
@@ -50,11 +51,26 @@ export const resolvers = {
         costUsd: String(row.cost_usd),
       };
     },
+    searchChunks: async (_: unknown, { query, limit, embeddingModel }: { query: string; limit?: number; embeddingModel?: string }) =>
+      cosineSearch(query, limit ?? 5, embeddingModel),
   },
   Mutation: {
     createConversation: async (_: unknown, { title, systemPrompt }: { title?: string; systemPrompt?: string }) =>
       conversationView(await repo.createConversation(title, systemPrompt)),
     deleteConversation: (_: unknown, { id }: { id: string }) => repo.deleteConversation(id),
+    ingestDocument: async (_: unknown, args: {
+      documentId: string;
+      text: string;
+      title?: string;
+      source?: string;
+      metadata?: Record<string, unknown>;
+      chunkSize?: number;
+      overlap?: number;
+      embeddingModel?: string;
+    }) => {
+      const result = await storeChunks(args);
+      return { documentId: result.documentId, chunkCount: result.chunkCount };
+    },
     summarize: async (_: unknown, { text, model }: { text: string; model?: string }) =>
       generateValidatedJson(text, model ?? config.ollamaModel, SummarySchema, SummaryJsonSchema, 'Summarize the text. Return valid JSON only.'),
     extract: async (_: unknown, { text, model }: { text: string; model?: string }) =>
@@ -65,6 +81,8 @@ export const resolvers = {
       model?: string;
       fewShot?: Array<{ role: 'user' | 'assistant'; content: string }>;
       formatJson?: string;
+      ragLimit?: number;
+      embeddingModel?: string;
     }) => {
       const trimmed = args.message.trim();
       if (!trimmed) throw new Error('Message cannot be empty');
@@ -81,9 +99,16 @@ export const resolvers = {
 
       await repo.addMessage(finalConversationId, 'user', trimmed);
       const history = await repo.getHistory(finalConversationId, config.maxHistory);
+      let ragContext = '';
+      if ((args.ragLimit ?? 0) > 0) {
+        const chunks = await cosineSearch(trimmed, args.ragLimit, args.embeddingModel);
+        ragContext = chunks.length
+          ? `\n\nRetrieved context (use only if relevant):\n${chunks.map((chunk) => `[${chunk.metadata.source ?? chunk.documentId} | similarity ${chunk.similarity.toFixed(3)}]\n${chunk.content}`).join('\n\n')}`
+          : '';
+      }
       const messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = [{
         role: 'system',
-        content: `${conversation.system_prompt ?? DEFAULT_SYSTEM_PROMPT}\n\n${promptInjectionGuard()}`,
+        content: `${conversation.system_prompt ?? DEFAULT_SYSTEM_PROMPT}\n\n${promptInjectionGuard()}${ragContext}`,
       }];
 
       for (const example of args.fewShot ?? []) {

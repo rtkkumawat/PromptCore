@@ -7,6 +7,7 @@ import { pool } from './db.js';
 import { typeDefs } from './graphql/typeDefs.js';
 import { resolvers } from './graphql/resolvers.js';
 import { chatStreamHandler } from './routes/chat-stream.route.js';
+import { documentUploadErrorHandler, parseDocumentHandler, parseDocumentUpload, uploadAndIngestDocumentHandler } from './routes/document-upload.route.js';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
 
 export const app = express();
@@ -25,6 +26,9 @@ app.get('/health', async (_req, res) => {
 });
 
 app.post('/graphql/chat/stream', chatStreamHandler);
+app.post('/api/documents/parse', parseDocumentUpload, parseDocumentHandler);
+app.post('/api/documents/ingest', parseDocumentUpload, uploadAndIngestDocumentHandler);
+app.use(documentUploadErrorHandler);
 
 const apolloServer = new ApolloServer({ typeDefs, resolvers, introspection: true });
 

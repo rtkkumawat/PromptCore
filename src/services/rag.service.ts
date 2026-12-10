@@ -74,10 +74,11 @@ export async function storeChunks(params: {
   overlap?: number;
   embeddingModel?: string;
   metadata?: Record<string, unknown>;
+  chunks?: string[];
 }) {
   const chunkSize = params.chunkSize ?? config.ragChunkSize;
   const overlap = params.overlap ?? config.ragChunkOverlap;
-  const chunks = chunkText(params.text, chunkSize, overlap);
+  const chunks = params.chunks ?? chunkText(params.text, chunkSize, overlap);
   const dimension = Number(config.ragEmbeddingDimensions);
 
   await pool.query(

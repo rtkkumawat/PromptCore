@@ -11,4 +11,6 @@ export const config = {
   ragChunkOverlap: Number(process.env.RAG_CHUNK_OVERLAP ?? 200),
   ragEmbeddingDimensions: Number(process.env.RAG_EMBEDDING_DIMENSIONS ?? 768),
   defaultSystemPrompt: process.env.DEFAULT_SYSTEM_PROMPT ?? 'You are a helpful and accurate assistant.',
+  redisUrl: process.env.REDIS_URL ?? 'redis://localhost:6379',
+  ingestionConcurrency: Number(process.env.INGESTION_CONCURRENCY ?? 2),
 };

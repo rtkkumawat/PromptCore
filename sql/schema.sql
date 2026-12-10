@@ -61,3 +61,25 @@ CREATE TABLE IF NOT EXISTS rag_chunks (
 CREATE INDEX IF NOT EXISTS idx_rag_chunks_hnsw_cosine
   ON rag_chunks USING hnsw (embedding vector_cosine_ops)
   WITH (m = 16, ef_construction = 64);
+
+
+CREATE TABLE IF NOT EXISTS rag_ingestion_jobs (
+  id UUID PRIMARY KEY,
+  document_id VARCHAR(255),
+  filename VARCHAR(255) NOT NULL,
+  status VARCHAR(20) NOT NULL CHECK (status IN ('waiting', 'active', 'completed', 'failed')),
+  chunk_count INTEGER,
+  character_count INTEGER,
+  format VARCHAR(20),
+  error TEXT,
+  progress INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  completed_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS idx_rag_ingestion_jobs_document
+  ON rag_ingestion_jobs(document_id);
+
+CREATE INDEX IF NOT EXISTS idx_rag_ingestion_jobs_status
+  ON rag_ingestion_jobs(status, created_at DESC);
